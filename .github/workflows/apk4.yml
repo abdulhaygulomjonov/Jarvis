@@ -12,6 +12,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Agar ZIP bo'lsa, avtomatik ochish
+        run: |
+          if [ -f jarvis-phase2-foundation.zip ]; then
+            unzip -q -o jarvis-phase2-foundation.zip -d .
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
