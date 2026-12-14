@@ -1,8 +1,7 @@
 name: APK4
 on: workflow_dispatch
 permissions:
-  contents: read
-  actions: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +18,7 @@ jobs:
           gradle-version: '8.7'
       - name: TDLib natijasini olish
         run: |
-          ID=$(gh run list -R $GITHUB_REPOSITORY -w tdlib.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
-          gh run download $ID -R $GITHUB_REPOSITORY -n tdlib-android -D td
+          gh release download tdlib -R $GITHUB_REPOSITORY -p tdlib.zip -D td
           unzip -q td/tdlib.zip -d td
       - name: Loyihani yig'ish
         run: |
@@ -34,7 +32,7 @@ jobs:
           mv p/app/src/main/assets/vosk-model-small-uz-0.22 p/app/src/main/assets/model-uz
           echo uz-022 > p/app/src/main/assets/model-uz/uuid
           gradle -p p assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: jarvis4-apk
-          path: p/app/build/outputs/apk/debug/app-debug.apk
+      - name: APK'ni Release'ga saqlash
+        run: |
+          gh release view apk -R $GITHUB_REPOSITORY || gh release create apk -R $GITHUB_REPOSITORY --title APK --notes "Jarvis APK"
+          gh release upload apk p/app/build/outputs/apk/debug/app-debug.apk -R $GITHUB_REPOSITORY --clobber
