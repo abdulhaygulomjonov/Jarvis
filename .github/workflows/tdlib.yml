@@ -1,0 +1,16 @@
+name: TDLib
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Rasmiy TDLib kodini olish
+        run: git clone --depth 1 https://github.com/tdlib/td.git
+      - name: Android uchun build
+        working-directory: td/example/android
+        run: DOCKER_BUILDKIT=1 docker build --output tdlib .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tdlib-android
+          path: td/example/android/tdlib/*.zip
