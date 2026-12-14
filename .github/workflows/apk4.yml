@@ -1,0 +1,40 @@
+name: APK4
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: TDLib natijasini olish
+        run: |
+          ID=$(gh run list -R $GITHUB_REPOSITORY -w tdlib.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download $ID -R $GITHUB_REPOSITORY -n tdlib-android -D td
+          unzip -q td/tdlib.zip -d td
+      - name: Loyihani yig'ish
+        run: |
+          unzip -q jarvis4.zip -d p
+          cp -r td/tdlib/java/org p/app/src/main/java/
+          mkdir -p p/app/src/main/jniLibs
+          cp -r td/tdlib/libs/* p/app/src/main/jniLibs/
+          curl -fL -o m.zip https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip
+          mkdir -p p/app/src/main/assets
+          unzip -q m.zip -d p/app/src/main/assets
+          mv p/app/src/main/assets/vosk-model-small-uz-0.22 p/app/src/main/assets/model-uz
+          echo uz-022 > p/app/src/main/assets/model-uz/uuid
+          gradle -p p assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis4-apk
+          path: p/app/build/outputs/apk/debug/app-debug.apk
