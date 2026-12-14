@@ -5,8 +5,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
+      - name: Disk va xotirani kengaytirish
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          sudo fallocate -l 12G /swap2
+          sudo chmod 600 /swap2
+          sudo mkswap /swap2
+          sudo swapon /swap2
+          free -h
+          df -h /
       - name: Rasmiy TDLib kodini olish
         run: git clone --depth 1 https://github.com/tdlib/td.git
+      - name: Faqat arm64 uchun
+        run: sed -i 's/^for ABI in .*; do/for ABI in arm64-v8a ; do/' td/example/android/build-tdlib.sh
       - name: Android uchun build
         working-directory: td/example/android
         run: DOCKER_BUILDKIT=1 docker build --output tdlib .
