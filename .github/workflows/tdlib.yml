@@ -1,5 +1,7 @@
 name: TDLib
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,7 +23,9 @@ jobs:
       - name: Android uchun build
         working-directory: td/example/android
         run: DOCKER_BUILDKIT=1 docker build --output tdlib .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tdlib-android
-          path: td/example/android/tdlib/*.zip
+      - name: Natijani Release'ga saqlash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view tdlib -R $GITHUB_REPOSITORY || gh release create tdlib -R $GITHUB_REPOSITORY --title TDLib --notes "TDLib arm64"
+          gh release upload tdlib td/example/android/tdlib/tdlib.zip -R $GITHUB_REPOSITORY --clobber
