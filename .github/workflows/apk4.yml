@@ -1,5 +1,8 @@
 name: APK4
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 permissions:
   contents: write
 jobs:
@@ -20,25 +23,36 @@ jobs:
         run: |
           gh release download tdlib -R $GITHUB_REPOSITORY -p tdlib.zip -D td
           unzip -q td/tdlib.zip -d td
-      - name: Loyihani yig'ish
+          mkdir -p core/android/src/main/java
+          cp -r td/tdlib/java/org core/android/src/main/java/
+          mkdir -p app/src/main/jniLibs
+          cp -r td/tdlib/libs/* app/src/main/jniLibs/
+      - name: Vosk O'zbekcha modelni yuklash
+        run: |
+          curl -fL -o m.zip https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip
+          mkdir -p app/src/main/assets
+          unzip -q m.zip -d app/src/main/assets
+          mv app/src/main/assets/vosk-model-small-uz-0.22 app/src/main/assets/model-uz
+          echo uz-022 > app/src/main/assets/model-uz/uuid
+      - name: Maxfiy kalitlarni kiritish
         env:
           API_ID: ${{ secrets.TG_API_ID }}
           API_HASH: ${{ secrets.TG_API_HASH }}
           PROXY: ${{ secrets.PROXY_URL }}
         run: |
-          unzip -q jarvis4.zip -d p
-          cp -r td/tdlib/java/org p/app/src/main/java/
-          mkdir -p p/app/src/main/jniLibs
-          cp -r td/tdlib/libs/* p/app/src/main/jniLibs/
-          curl -fL -o m.zip https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip
-          mkdir -p p/app/src/main/assets
-          unzip -q m.zip -d p/app/src/main/assets
-          mv p/app/src/main/assets/vosk-model-small-uz-0.22 p/app/src/main/assets/model-uz
-          echo uz-022 > p/app/src/main/assets/model-uz/uuid
           test -n "$API_ID" -a -n "$API_HASH" -a -n "$PROXY"
-          sed -i "s|__API_ID__|$API_ID|; s|__API_HASH__|$API_HASH|; s|__PROXY__|${PROXY%/}|" p/app/src/main/java/uz/jarvis/Config.kt
-          gradle -p p assembleDebug
+          sed -i "s|__API_ID__|$API_ID|; s|__API_HASH__|$API_HASH|; s|__PROXY__|${PROXY%/}|" core/common/src/main/kotlin/uz/jarvis/core/common/Config.kt
+      - name: Unit testlarni ishga tushirish
+        run: gradle :core:common:test testDebugUnitTest --stacktrace
+      - name: Debug APK yig'ish
+        run: gradle assembleDebug --stacktrace
+      - name: Test hisobotini saqlash
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/"
       - name: APK'ni Release'ga saqlash
         run: |
           gh release view apk -R $GITHUB_REPOSITORY || gh release create apk -R $GITHUB_REPOSITORY --title APK --notes "Jarvis APK"
-          gh release upload apk p/app/build/outputs/apk/debug/app-debug.apk -R $GITHUB_REPOSITORY --clobber
+          gh release upload apk app/build/outputs/apk/debug/app-debug.apk -R $GITHUB_REPOSITORY --clobber
