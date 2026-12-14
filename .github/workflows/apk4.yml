@@ -21,6 +21,10 @@ jobs:
           gh release download tdlib -R $GITHUB_REPOSITORY -p tdlib.zip -D td
           unzip -q td/tdlib.zip -d td
       - name: Loyihani yig'ish
+        env:
+          API_ID: ${{ secrets.TG_API_ID }}
+          API_HASH: ${{ secrets.TG_API_HASH }}
+          PROXY: ${{ secrets.PROXY_URL }}
         run: |
           unzip -q jarvis4.zip -d p
           cp -r td/tdlib/java/org p/app/src/main/java/
@@ -31,6 +35,8 @@ jobs:
           unzip -q m.zip -d p/app/src/main/assets
           mv p/app/src/main/assets/vosk-model-small-uz-0.22 p/app/src/main/assets/model-uz
           echo uz-022 > p/app/src/main/assets/model-uz/uuid
+          test -n "$API_ID" -a -n "$API_HASH" -a -n "$PROXY"
+          sed -i "s|__API_ID__|$API_ID|; s|__API_HASH__|$API_HASH|; s|__PROXY__|${PROXY%/}|" p/app/src/main/java/uz/jarvis/Config.kt
           gradle -p p assembleDebug
       - name: APK'ni Release'ga saqlash
         run: |
