@@ -12,10 +12,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Agar ZIP bo'lsa, avtomatik ochish
+      - name: Eng yangi ZIP bo'lsa, avtomatik ochish
         run: |
-          if [ -f jarvis-phase2-foundation.zip ]; then
-            unzip -q -o jarvis-phase2-foundation.zip -d .
+          latest_zip=$(ls -1 jarvis-phase*.zip 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$latest_zip" ] && [ -f "$latest_zip" ]; then
+            echo "Ochilyapti: $latest_zip"
+            unzip -q -o "$latest_zip" -d .
           fi
       - uses: actions/setup-java@v4
         with:
