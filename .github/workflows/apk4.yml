@@ -17,6 +17,7 @@ jobs:
           latest_zip=$(ls -1 jarvis-phase*.zip 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$latest_zip" ] && [ -f "$latest_zip" ]; then
             echo "Ochilyapti: $latest_zip"
+            rm -rf app core docs gradle settings.gradle.kts build.gradle.kts gradle.properties
             unzip -q -o "$latest_zip" -d .
           fi
       - uses: actions/setup-java@v4
@@ -45,10 +46,9 @@ jobs:
         env:
           API_ID: ${{ secrets.TG_API_ID }}
           API_HASH: ${{ secrets.TG_API_HASH }}
-          PROXY: ${{ secrets.PROXY_URL }}
         run: |
-          test -n "$API_ID" -a -n "$API_HASH" -a -n "$PROXY"
-          sed -i "s|__API_ID__|$API_ID|; s|__API_HASH__|$API_HASH|; s|__PROXY__|${PROXY%/}|" core/common/src/main/kotlin/uz/jarvis/core/common/Config.kt
+          test -n "$API_ID" -a -n "$API_HASH"
+          sed -i "s|__API_ID__|$API_ID|; s|__API_HASH__|$API_HASH|" core/common/src/main/kotlin/uz/nova/assistant/core/common/Config.kt
       - name: Unit testlarni ishga tushirish
         run: gradle :core:common:test testDebugUnitTest --stacktrace
       - name: Debug APK yig'ish
@@ -61,5 +61,5 @@ jobs:
           path: "**/build/reports/tests/"
       - name: APK'ni Release'ga saqlash
         run: |
-          gh release view apk -R $GITHUB_REPOSITORY || gh release create apk -R $GITHUB_REPOSITORY --title APK --notes "Jarvis APK"
+          gh release view apk -R $GITHUB_REPOSITORY || gh release create apk -R $GITHUB_REPOSITORY --title APK --notes "Nova APK"
           gh release upload apk app/build/outputs/apk/debug/app-debug.apk -R $GITHUB_REPOSITORY --clobber
